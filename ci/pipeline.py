@@ -1,11 +1,3 @@
-"""Part 3: run all the steps and decide the overall verdict.
-
-Rules, the same ones every CI system has:
-  * steps run in order
-  * the first failing step stops the pipeline (fail-fast); later steps are "skipped"
-  * a step with allow_failure = true may fail without stopping or failing the pipeline
-"""
-
 from dataclasses import dataclass
 
 from ci.runner import StepResult, run_step
@@ -32,12 +24,17 @@ class PipelineResult:
         return all(o.status != FAILED for o in self.outcomes)
 
 
-def run_pipeline(steps):
+def run_pipeline(steps, on_step=None):
+    """Run `steps` in order. `on_step(outcome)`, if given, is called as soon as each
+    step is decided, so a caller can print progress while the pipeline is still running."""
     outcomes = []
     stopped = False
     for step in steps:
         if stopped:
-            outcomes.append(StepOutcome(step, SKIPPED, None))
+            outcome = StepOutcome(step, SKIPPED, None)
+            outcomes.append(outcome)
+            if on_step:
+                on_step(outcome)
             continue
         result = run_step(step.name, step.run, step.timeout)
         if result.passed:
@@ -47,5 +44,8 @@ def run_pipeline(steps):
         else:
             status = FAILED
             stopped = True
-        outcomes.append(StepOutcome(step, status, result))
+        outcome = StepOutcome(step, status, result)
+        outcomes.append(outcome)
+        if on_step:
+            on_step(outcome)
     return PipelineResult(outcomes)
