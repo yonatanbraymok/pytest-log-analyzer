@@ -43,3 +43,14 @@ def test_summary_counts_each_status():
 def test_summary_of_passing_pipeline():
     summary = format_summary(run_pipeline([Step("a", "true"), Step("b", "true")]))
     assert summary.startswith("Pipeline PASSED: 2 pass in ")
+
+
+def test_flaky_step_shows_the_first_failure(tmp_path):
+    marker = tmp_path / "m"
+    step = Step("wobbly", f"[ -f {marker} ] || {{ touch {marker}; echo first try failed; exit 1; }}", retries=1)
+    result = run_pipeline([step])
+    text = format_outcome(result.outcomes[0])
+    assert text.startswith("[FLAKY] wobbly")
+    assert "passed on attempt 2 after 1 failure(s)" in text
+    assert "| first try failed" in text
+    assert format_summary(result).startswith("Pipeline PASSED: 1 flaky in ")

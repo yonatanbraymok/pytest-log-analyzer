@@ -2,7 +2,7 @@ import tomllib
 from dataclasses import dataclass
 
 REQUIRED_KEYS = {"name", "run"}
-OPTIONAL_KEYS = {"allow_failure", "timeout"}
+OPTIONAL_KEYS = {"allow_failure", "timeout", "retries"}
 
 
 class ConfigError(ValueError):
@@ -15,6 +15,7 @@ class Step:
     run: str  # the shell command, same word GitHub Actions uses
     allow_failure: bool = False  # a failure is reported but does not fail the pipeline
     timeout: float | None = None  # seconds; None means no limit
+    retries: int = 0  # extra attempts after a failure; passing on a retry marks the step FLAKY
 
 
 def load_pipeline(path):
@@ -49,8 +50,11 @@ def load_pipeline(path):
             isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0
         ):
             raise ConfigError(f"{where}: 'timeout' must be a positive number of seconds")
+        retries = raw.get("retries", 0)
+        if isinstance(retries, bool) or not isinstance(retries, int) or retries < 0:
+            raise ConfigError(f"{where}: 'retries' must be a whole number, 0 or more")
         if raw["name"] in seen:
             raise ConfigError(f"{where}: duplicate step name '{raw['name']}'")
         seen.add(raw["name"])
-        steps.append(Step(raw["name"], raw["run"], allow_failure, timeout))
+        steps.append(Step(raw["name"], raw["run"], allow_failure, timeout, retries))
     return steps

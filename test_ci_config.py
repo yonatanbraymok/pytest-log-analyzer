@@ -24,7 +24,7 @@ run = "echo tests"
 
 def test_the_real_ci_toml_is_valid():
     steps = load_pipeline("ci.toml")
-    assert [s.name for s in steps][-1] == "tests"
+    assert "tests" in [s.name for s in steps]
 
 
 def test_missing_file(tmp_path):
@@ -80,3 +80,14 @@ def test_optional_keys_default(tmp_path):
 def test_invalid_optional_keys(tmp_path, extra, message):
     with pytest.raises(ConfigError, match=message):
         load_pipeline(write(tmp_path, f'[[step]]\nname="a"\nrun="x"\n{extra}'))
+
+
+def test_retries_key(tmp_path):
+    step = load_pipeline(write(tmp_path, '[[step]]\nname="a"\nrun="x"\nretries=2'))[0]
+    assert step.retries == 2
+
+
+@pytest.mark.parametrize("value", ["-1", "1.5", '"2"', "true"])
+def test_invalid_retries(tmp_path, value):
+    with pytest.raises(ConfigError, match="retries"):
+        load_pipeline(write(tmp_path, f'[[step]]\nname="a"\nrun="x"\nretries={value}'))

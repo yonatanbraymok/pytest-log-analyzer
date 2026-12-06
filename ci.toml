@@ -1,6 +1,7 @@
 # The pipeline: steps run top to bottom.
 # Each step needs a `name` and a shell command in `run`.
-# Optional: `timeout` (seconds) and `allow_failure` (true = report but don't fail).
+# Optional: `timeout` (seconds), `allow_failure` (true = report but don't fail),
+# `retries` (re-run a failing step N times; passing on a retry is reported as FLAKY).
 
 [[step]]
 name = "syntax"
@@ -8,5 +9,11 @@ run = "python3 -m compileall -q analyzer.py history.py conftest.py ci"
 
 [[step]]
 name = "tests"
-run = "python3 -m pytest -q --no-history"
+run = "python3 -m pytest -q"
 timeout = 120
+retries = 1
+
+[[step]]
+name = "flaky-report"
+run = "python3 -m ci.flaky"
+allow_failure = true
