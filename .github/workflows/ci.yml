@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:            # every push to any branch
+  pull_request:    # every PR (runs on the result of merging the PR into its base branch)
+
+permissions:
+  contents: read   # the job only reads the code; give the token nothing more
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10   # a hung job must not burn minutes for hours
+
+    steps:
+      - uses: actions/checkout@v7          # the runner starts empty: fetch the code
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"           # same as local dev; must be 3.11+ for tomllib
+          cache: pip                       # reuse downloaded packages between runs
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run the pipeline
+        run: python3 -m ci                 # exit code 1 here turns the check red
