@@ -57,3 +57,26 @@ def test_duplicate_names(tmp_path):
     path = write(tmp_path, '[[step]]\nname="a"\nrun="x"\n[[step]]\nname="a"\nrun="y"')
     with pytest.raises(ConfigError, match="duplicate"):
         load_pipeline(path)
+
+
+def test_optional_keys(tmp_path):
+    path = write(tmp_path, '[[step]]\nname="a"\nrun="x"\nallow_failure=true\ntimeout=30')
+    assert load_pipeline(path) == [Step("a", "x", allow_failure=True, timeout=30)]
+
+
+def test_optional_keys_default(tmp_path):
+    step = load_pipeline(write(tmp_path, '[[step]]\nname="a"\nrun="x"'))[0]
+    assert step.allow_failure is False
+    assert step.timeout is None
+
+
+@pytest.mark.parametrize("extra, message", [
+    ('allow_failure = "yes"', "allow_failure"),
+    ('timeout = 0', "timeout"),
+    ('timeout = -5', "timeout"),
+    ('timeout = "10"', "timeout"),
+    ('timeout = true', "timeout"),
+])
+def test_invalid_optional_keys(tmp_path, extra, message):
+    with pytest.raises(ConfigError, match=message):
+        load_pipeline(write(tmp_path, f'[[step]]\nname="a"\nrun="x"\n{extra}'))

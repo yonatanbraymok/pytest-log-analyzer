@@ -1,5 +1,6 @@
 # The pipeline: steps run top to bottom.
 # Each step needs a `name` and a shell command in `run`.
+# Optional: `timeout` (seconds) and `allow_failure` (true = report but don't fail).
 
 [[step]]
 name = "syntax"
@@ -8,3 +9,4 @@ run = "python3 -m compileall -q analyzer.py history.py conftest.py ci"
 [[step]]
 name = "tests"
 run = "python3 -m pytest -q --no-history"
+timeout = 120

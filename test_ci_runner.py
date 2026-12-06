@@ -27,3 +27,18 @@ def test_unknown_command_is_a_failure():
 def test_duration_is_measured():
     result = run_step("slow", "sleep 0.2")
     assert result.duration >= 0.2
+
+
+def test_timeout_kills_the_step():
+    result = run_step("hang", "sleep 5", timeout=0.3)
+    assert not result.passed
+    assert result.returncode == 124
+    assert "timed out" in result.output
+    assert result.duration < 3
+
+
+def test_timeout_kills_child_processes_too():
+    # `sleep` is a child of the shell here; killing only the shell would block for 5s
+    result = run_step("hang", "sleep 5; echo never", timeout=0.3)
+    assert result.duration < 3
+    assert "never" not in result.output

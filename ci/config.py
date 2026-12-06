@@ -1,7 +1,8 @@
 import tomllib
 from dataclasses import dataclass
 
-ALLOWED_KEYS = {"name", "run"}
+REQUIRED_KEYS = {"name", "run"}
+OPTIONAL_KEYS = {"allow_failure", "timeout"}
 
 
 class ConfigError(ValueError):
@@ -12,6 +13,8 @@ class ConfigError(ValueError):
 class Step:
     name: str
     run: str  # the shell command, same word GitHub Actions uses
+    allow_failure: bool = False  # a failure is reported but does not fail the pipeline
+    timeout: float | None = None  # seconds; None means no limit
 
 
 def load_pipeline(path):
@@ -31,15 +34,23 @@ def load_pipeline(path):
     steps, seen = [], set()
     for i, raw in enumerate(raw_steps, start=1):
         where = f"step #{i}"
-        unknown = set(raw) - ALLOWED_KEYS
+        unknown = set(raw) - REQUIRED_KEYS - OPTIONAL_KEYS
         if unknown:  # catches typos like `runn = "..."` instead of silently ignoring them
             raise ConfigError(f"{where}: unknown key(s) {sorted(unknown)}")
-        for key in ALLOWED_KEYS:
+        for key in sorted(REQUIRED_KEYS):
             value = raw.get(key)
             if not isinstance(value, str) or not value.strip():
                 raise ConfigError(f"{where}: '{key}' is required and must be a non-empty string")
+        allow_failure = raw.get("allow_failure", False)
+        if not isinstance(allow_failure, bool):
+            raise ConfigError(f"{where}: 'allow_failure' must be true or false")
+        timeout = raw.get("timeout")
+        if timeout is not None and (
+            isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or timeout <= 0
+        ):
+            raise ConfigError(f"{where}: 'timeout' must be a positive number of seconds")
         if raw["name"] in seen:
             raise ConfigError(f"{where}: duplicate step name '{raw['name']}'")
         seen.add(raw["name"])
-        steps.append(Step(name=raw["name"], run=raw["run"]))
+        steps.append(Step(raw["name"], raw["run"], allow_failure, timeout))
     return steps
