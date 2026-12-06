@@ -1,0 +1,16 @@
+#!/bin/sh
+# Part 5: git runs this file before every `git commit`.
+# If it exits non-zero, git aborts the commit. Our engine's exit code does exactly that.
+
+# Hooks may run from any directory; always start at the repo root.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+# A hook does not run inside an activated venv, so `python3` would be the system one
+# (without pytest). Putting .venv first on PATH makes `python3` in ci.toml resolve to it.
+if [ -x .venv/bin/python3 ]; then
+    PATH="$PWD/.venv/bin:$PATH"
+    export PATH
+fi
+
+echo "pre-commit: running the CI pipeline (skip with: git commit --no-verify)"
+exec python3 -m ci
