@@ -19,6 +19,7 @@ jobs:
         with:
           python-version: "3.14"           # same as local dev; must be 3.11+ for tomllib
           cache: pip                       # reuse downloaded packages between runs
+          cache-dependency-path: requirements-dev.txt   # default is requirements.txt / pyproject.toml, which we don't have
 
       - name: Install dependencies
         run: pip install -r requirements-dev.txt
