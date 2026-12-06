@@ -31,7 +31,7 @@ class HistoryRecorder:
         flaky = find_flaky(self.conn)
         if not flaky:
             return
-        terminalreporter.section("falky tests")
+        terminalreporter.section("flaky tests")
         for nodeid, stats in flaky.items():
             terminalreporter.write_line(
                 f"{nodeid}: failed {stats['failures']}/{stats['runs']} recent runs, "
